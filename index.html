@@ -498,7 +498,7 @@
                 <i class="ph-bold ph-receipt text-purple-500 text-xl"></i>
               </div>
               <h3 id="neraca_total_biaya_op" class="text-xl md:text-2xl font-black text-slate-900">Rp 0</h3>
-              <p class="text-[11px] text-slate-400">Akumulasi Beli + Olah + Jual</p>
+              <p class="text-[11px] text-slate-400">Akumulasi Beli + Olah + Jual + Asset</p>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2 border-l-4 border-l-brand-500">
@@ -561,7 +561,7 @@
             <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl text-rose-900 space-y-1">
               <span class="text-xs font-bold uppercase tracking-wider text-rose-700">Total Kas Keluar (Outflow)</span>
               <h3 id="cf_total_out" class="text-2xl font-black text-rose-800">Rp 0</h3>
-              <p class="text-[10px] text-rose-600">Pembelian + Biaya Op + Penarikan (-)</p>
+              <p class="text-[10px] text-rose-600">Pembelian + Biaya Op + Asset + Penarikan (-)</p>
             </div>
 
             <div class="bg-brand-50 border border-brand-200 p-4 rounded-2xl text-brand-900 space-y-1">
@@ -788,6 +788,16 @@
 
         <!-- SUB TAB 4: ASSET -->
         <div id="subcontent-inputdata-asset" class="sub-content-inputdata hidden space-y-6">
+          <div class="bg-gradient-to-r from-cyan-600 to-teal-600 text-white p-6 rounded-3xl shadow-lg flex justify-between items-center">
+            <div>
+              <p class="text-xs font-semibold opacity-80 uppercase tracking-wider mb-1">Total Pembelian Asset (Masuk Biaya Operasional)</p>
+              <h3 id="totalAssetDisplay" class="text-2xl md:text-3xl font-black">Rp 0</h3>
+            </div>
+            <div class="w-12 h-12 bg-white/10 backdrop-blur rounded-2xl flex items-center justify-center">
+              <i class="ph-bold ph-buildings text-2xl"></i>
+            </div>
+          </div>
+
           <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
             <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
               <i class="ph-bold ph-buildings text-cyan-600 text-lg"></i> Input Asset Operasional
@@ -1889,13 +1899,14 @@
       let sumBiayaBeli = 0;
       let sumBiayaOlah = 0;
       let sumBiayaJual = 0;
+      let sumBiayaAsset = 0;
 
       const userStats = {};
 
       function getUserObj(picName) {
         const key = picName || 'Tidak Teridentifikasi';
         if (!userStats[key]) {
-          userStats[key] = { trxBeli: 0, trxOlah: 0, trxJual: 0, bBeli: 0, bOlah: 0, bJual: 0 };
+          userStats[key] = { trxBeli: 0, trxOlah: 0, trxJual: 0, trxAsset: 0, bBeli: 0, bOlah: 0, bJual: 0, bAsset: 0 };
         }
         return userStats[key];
       }
@@ -1944,7 +1955,20 @@
           u.bJual += bJual;
         });
 
-        const totalBiayaOperasional = sumBiayaBeli + sumBiayaOlah + sumBiayaJual;
+        const snapAsset = await getDocs(collection(db, "assets"));
+        snapAsset.forEach(docSnap => {
+          const d = docSnap.data();
+          const bAsset = parseFloat(d.Total_harga || ((parseFloat(d.Jumlah || 0)) * (parseFloat(d.Harga || 0))));
+          const pic = d.pic_asset || d.PIC_asset;
+
+          sumBiayaAsset += bAsset;
+
+          const u = getUserObj(pic);
+          u.trxAsset += 1;
+          u.bAsset += bAsset;
+        });
+
+        const totalBiayaOperasional = sumBiayaBeli + sumBiayaOlah + sumBiayaJual + sumBiayaAsset;
         const labaBersih = (sumJualNominal - sumBeliNominal) - totalBiayaOperasional;
         currentGlobalLabaBersih = labaBersih;
 
@@ -1993,7 +2017,7 @@
 
         keys.forEach(userKey => {
           const u = userStats[userKey];
-          const totalBiayaUser = u.bBeli + u.bOlah + u.bJual;
+          const totalBiayaUser = u.bBeli + u.bOlah + u.bJual + u.bAsset;
 
           userContainer.innerHTML += `
             <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-3">
@@ -2001,10 +2025,11 @@
                 <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><i class="ph-bold ph-user-circle text-brand-600"></i> ${userKey}</h4>
                 <span class="text-xs font-black text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">Total Biaya: Rp ${totalBiayaUser.toLocaleString('id-ID')}</span>
               </div>
-              <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center text-xs">
                 <div class="p-2 bg-white rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400 font-bold uppercase">Pembelian</span><span class="font-bold text-emerald-600">${u.trxBeli} Trx</span><p class="text-[10px] text-slate-500">Biaya: Rp ${u.bBeli.toLocaleString('id-ID')}</p></div>
                 <div class="p-2 bg-white rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400 font-bold uppercase">Pengolahan</span><span class="font-bold text-purple-600">${u.trxOlah} Trx</span><p class="text-[10px] text-slate-500">Biaya: Rp ${u.bOlah.toLocaleString('id-ID')}</p></div>
                 <div class="p-2 bg-white rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400 font-bold uppercase">Penjualan</span><span class="font-bold text-amber-600">${u.trxJual} Trx</span><p class="text-[10px] text-slate-500">Biaya: Rp ${u.bJual.toLocaleString('id-ID')}</p></div>
+                <div class="p-2 bg-white rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400 font-bold uppercase">Asset</span><span class="font-bold text-cyan-600">${u.trxAsset} Trx</span><p class="text-[10px] text-slate-500">Biaya: Rp ${u.bAsset.toLocaleString('id-ID')}</p></div>
               </div>
             </div>`;
         });
@@ -2045,6 +2070,23 @@
           if (biayaOlah > 0) {
             totalKasOut += biayaOlah;
             flowItems.push({ tgl: d.Tanggal_beli || '-', jenis: 'Biaya Process Olah', keterangan: `Ref: ${d.no_trx_beli || 'TRX'} (${d.nama_brg_setelah_olah || 'Barang'})`, tipe: 'out', nominal: biayaOlah, pic: d.pic_pengolahan || '-' });
+          }
+        });
+
+        const snapAsset = await getDocs(collection(db, "assets"));
+        snapAsset.forEach(docSnap => {
+          const d = docSnap.data();
+          const nominalAsset = parseFloat(d.Total_harga || ((parseFloat(d.Jumlah || 0)) * (parseFloat(d.Harga || 0))));
+          if (nominalAsset > 0) {
+            totalKasOut += nominalAsset;
+            flowItems.push({
+              tgl: d.Tanggal_beli || '-',
+              jenis: 'Pembelian Asset (Biaya Op)',
+              keterangan: `${d.kode_aset || 'AST'} - ${d.nama_aset || 'Asset'} (${d.Jumlah || 0} ${d.Satuan || ''})`,
+              tipe: 'out',
+              nominal: nominalAsset,
+              pic: d.pic_asset || '-'
+            });
           }
         });
 
@@ -2770,30 +2812,65 @@
       e.preventDefault();
       if (!window.hasPermission('sub_input_asset')) return alert("Akses Ditolak! Anda tidak memiliki izin untuk menyimpan Asset.");
 
+      const jumlah = parseFloat(document.getElementById("a_jumlah").value) || 0;
+      const harga = parseFloat(document.getElementById("a_harga").value) || 0;
+      const totalHarga = jumlah * harga;
+
       try {
         await addDoc(collection(db, "assets"), {
-          kode_aset: document.getElementById("a_kode").value, nama_aset: document.getElementById("a_nama").value,
-          Satuan: document.getElementById("a_satuan").value, Jumlah: parseFloat(document.getElementById("a_jumlah").value),
-          Harga: parseFloat(document.getElementById("a_harga").value), Tanggal_beli: new Date().toISOString().split('T')[0]
+          kode_aset: document.getElementById("a_kode").value,
+          nama_aset: document.getElementById("a_nama").value,
+          Satuan: document.getElementById("a_satuan").value,
+          Jumlah: jumlah,
+          Harga: harga,
+          Total_harga: totalHarga,
+          pic_asset: currentUserNameOrEmail,
+          Tanggal_beli: new Date().toISOString().split('T')[0]
         });
-        alert("Asset Disimpan!");
+        alert("Asset Disimpan & Masuk ke Biaya Operasional!");
         e.target.reset();
         refreshAutoCodes();
+        calculateNeracaAndUserSummary();
+        loadCashFlowData();
       } catch (err) { alert(err.message); }
     });
 
     onSnapshot(collection(db, "assets"), (snapshot) => {
       const list = document.getElementById("tabelAssetBody");
+      const totalDisplay = document.getElementById("totalAssetDisplay");
       if (!list) return;
+
       list.innerHTML = "";
+      let totalPembelianAsset = 0;
+
+      if (snapshot.empty) {
+        list.innerHTML = `<p class="text-xs text-slate-400">Belum ada data asset operasional.</p>`;
+        if (totalDisplay) totalDisplay.innerText = "Rp 0";
+        return;
+      }
+
       snapshot.forEach(docSnap => {
         const d = docSnap.data();
+        const qty = parseFloat(d.Jumlah || 0);
+        const hargaSatuan = parseFloat(d.Harga || 0);
+        const totalItem = parseFloat(d.Total_harga || (qty * hargaSatuan));
+        totalPembelianAsset += totalItem;
+
         list.innerHTML += `
-          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
-            <div><span class="text-[10px] font-bold text-slate-400">${d.kode_aset || '-'}</span><h4 class="text-sm font-bold text-slate-800">${d.nama_aset}</h4></div>
-            <div class="text-right"><span class="text-sm font-black text-cyan-600">Rp ${Number(d.Harga || 0).toLocaleString('id-ID')}</span><span class="text-xs text-slate-400 block">${d.Jumlah} ${d.Satuan}</span></div>
+          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center gap-3">
+            <div>
+              <span class="text-[10px] font-bold text-slate-400">${d.kode_aset || '-'} • ${d.Tanggal_beli || '-'} • PIC: ${d.pic_asset || '-'}</span>
+              <h4 class="text-sm font-bold text-slate-800">${d.nama_aset}</h4>
+              <p class="text-[11px] text-slate-500">${qty} ${d.Satuan || ''} × Rp ${hargaSatuan.toLocaleString('id-ID')}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-black text-cyan-600">Rp ${totalItem.toLocaleString('id-ID')}</span>
+              <span class="text-[10px] text-purple-600 font-semibold block">Biaya Operasional</span>
+            </div>
           </div>`;
       });
+
+      if (totalDisplay) totalDisplay.innerText = `Rp ${totalPembelianAsset.toLocaleString('id-ID')}`;
     });
 
     // USER MANAGEMENT & OTORISASI PERMISSIONS

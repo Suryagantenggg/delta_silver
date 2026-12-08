@@ -507,7 +507,7 @@
                 <i class="ph-bold ph-trend-up text-brand-500 text-xl"></i>
               </div>
               <h3 id="neraca_margin" class="text-xl md:text-2xl font-black text-slate-900">Rp 0</h3>
-              <p class="text-[11px] text-slate-400">(Penjualan - Pembelian) - Biaya Op</p>
+              <p class="text-[11px] text-slate-400">(Penjualan - Pembelian) - (Biaya Olah + Asset)</p>
             </div>
           </div>
 
@@ -1969,7 +1969,10 @@
         });
 
         const totalBiayaOperasional = sumBiayaBeli + sumBiayaOlah + sumBiayaJual + sumBiayaAsset;
-        const labaBersih = (sumJualNominal - sumBeliNominal) - totalBiayaOperasional;
+        // Biaya Beli sudah masuk di Total Pembelian & Biaya Jual sudah memotong Total Penjualan,
+        // sehingga Laba Bersih hanya dikurangi Biaya Olah + Asset agar tidak terpotong 2 kali.
+        const biayaBelumTerpotong = sumBiayaOlah + sumBiayaAsset;
+        const labaBersih = (sumJualNominal - sumBeliNominal) - biayaBelumTerpotong;
         currentGlobalLabaBersih = labaBersih;
 
         const elBeli = document.getElementById("neraca_total_beli");
@@ -2402,7 +2405,7 @@
 
       try {
         const biayaOlahTotal = parseFloat(document.getElementById("o_biaya").value) || 0;
-        const biayaPerItem = biayaOlahTotal / selectedAntrean.length;
+        const biayaPerItem = biayaOlahTotal / (selectedAntrean.length * hasilOlahItems.length);
         const todayStr = new Date().toISOString().split('T')[0];
 
         for (const cb of selectedAntrean) {

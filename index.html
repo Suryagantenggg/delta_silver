@@ -2356,15 +2356,17 @@
       snapshot.forEach(docSnap => {
         const d = docSnap.data();
         const id = docSnap.id;
+        const biayaBeli = Number(d.Biaya_pembelian || 0);
 
         list.innerHTML += `
-          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center gap-3">
             <div>
-              <span class="text-[10px] font-bold text-slate-400">${d.no_trx_beli || '-'} • PIC: ${d.pic_pembelian || '-'}</span>
+              <span class="text-[10px] font-bold text-slate-400">${d.no_trx_beli || '-'} • ${d.Tanggal_beli || '-'} • PIC: ${d.pic_pembelian || '-'}</span>
               <h4 class="text-sm font-bold text-slate-800">${d.nama_brg} (${d.Jumlah_beli} ${d.Satuan})</h4>
               <p class="text-xs text-emerald-600 font-bold">Total: Rp ${Number(d.Total_harga || 0).toLocaleString('id-ID')}</p>
+              <p class="text-[11px] text-slate-500 font-semibold">Biaya Pembelian: <span class="text-emerald-700 font-bold">Rp ${biayaBeli.toLocaleString('id-ID')}</span></p>
             </div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${d.Status_penjualan === 'tunggu olah' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${d.Status_penjualan || '-'}</span>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0 ${d.Status_penjualan === 'tunggu olah' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${d.Status_penjualan || '-'}</span>
           </div>`;
 
         if (d.Status === 'olahan' && (d.Status_penjualan || '').toLowerCase() === 'tunggu olah') {
@@ -2444,14 +2446,16 @@
       list.innerHTML = "";
       snapshot.forEach(docSnap => {
         const d = docSnap.data();
+        const biayaOlah = Number(d.biaya_olah || 0);
         list.innerHTML += `
-          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center gap-3">
             <div>
-              <span class="text-[10px] font-bold text-slate-400">${d.no_trx_beli} • PIC: ${d.pic_pengolahan}</span>
+              <span class="text-[10px] font-bold text-slate-400">${d.no_trx_beli || '-'} • ${d.Tanggal_beli || '-'} • PIC: ${d.pic_pengolahan || '-'}</span>
               <h4 class="text-sm font-bold text-slate-800">${d.nama_brg} ➔ ${d.nama_brg_setelah_olah}</h4>
               <p class="text-xs text-purple-600 font-bold">Hasil: ${d.Jumlah_setelah_olah} ${d.Satuan_setelah_olah}</p>
+              <p class="text-[11px] text-slate-500 font-semibold">Biaya Olah: <span class="text-purple-700 font-bold">Rp ${biayaOlah.toLocaleString('id-ID')}</span></p>
             </div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-700">${d.Status_penjualan || 'Belum terjual'}</span>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0 bg-purple-100 text-purple-700">${d.Status_penjualan || 'Belum terjual'}</span>
           </div>`;
       });
       loadMultiPenjualanItems();
@@ -2589,13 +2593,18 @@
       list.innerHTML = "";
       snapshot.forEach(docSnap => {
         const d = docSnap.data();
+        const biayaJual = Number(d.Biaya_penjualan || 0);
         list.innerHTML += `
-          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center gap-3">
             <div>
-              <span class="text-[10px] font-bold text-slate-400">${d.no_trx_jual} • PIC: ${d.pic_penjualan}</span>
+              <span class="text-[10px] font-bold text-slate-400">${d.no_trx_jual || '-'} • ${d.Tanggal_jual || '-'} • PIC: ${d.pic_penjualan || '-'}</span>
               <h4 class="text-sm font-bold text-slate-800">${d.nama_brg} (${d.Jumlah} ${d.Satuan})</h4>
+              <p class="text-[11px] text-slate-500 font-semibold">Biaya Penjualan: <span class="text-rose-600 font-bold">Rp ${biayaJual.toLocaleString('id-ID')}</span></p>
             </div>
-            <span class="text-sm font-black text-amber-600">Rp ${Number(d.Total_jual || 0).toLocaleString('id-ID')}</span>
+            <div class="text-right shrink-0">
+              <span class="text-sm font-black text-amber-600 block">Rp ${Number(d.Total_jual || 0).toLocaleString('id-ID')}</span>
+              <span class="text-[10px] text-slate-400 font-semibold">Net Penjualan</span>
+            </div>
           </div>`;
       });
     });
